@@ -58,7 +58,7 @@
             min-height: 70px;
         }
         .dropzone-hover {
-            background-color: #cbd5e1 !important; /* Couleur quand on survole avec l'étiquette */
+            background-color: #cbd5e1 !important;
             transform: scale(1.02);
         }
         
@@ -73,6 +73,22 @@
         .etiquette.dragging {
             opacity: 0.5;
             transform: scale(0.95);
+        }
+
+        .video-container {
+            position: relative;
+            padding-bottom: 56.25%; /* 16:9 ratio */
+            height: 0;
+            overflow: hidden;
+            max-width: 100%;
+        }
+        .video-container iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 1rem;
         }
     </style>
 </head>
@@ -186,12 +202,10 @@
             return 'id-' + Math.random().toString(36).substr(2, 9);
         }
 
-        // --- GESTION DU DRAG & DROP (Glisser-Déposer) ---
+        // --- GESTION DU DRAG & DROP ---
         function dragStart(ev) {
             ev.dataTransfer.setData("text", ev.target.id);
             ev.target.classList.add('dragging');
-            
-            // Pour Firefox qui nécessite parfois que des données soient définies
             ev.dataTransfer.effectAllowed = "move";
         }
 
@@ -201,7 +215,7 @@
         }
 
         function allowDrop(ev) {
-            ev.preventDefault(); // Nécessaire pour autoriser le drop
+            ev.preventDefault();
             ev.currentTarget.classList.add('dropzone-hover');
         }
 
@@ -219,22 +233,16 @@
             
             if(!draggedElement) return;
 
-            // Règles spécifiques selon le jeu
             const isGame1 = dropTarget.dataset.game1 === "true";
             
             if (isGame1 && dropTarget.id !== 'reserve') {
-                // Dans le jeu 1, on ne peut mettre qu'une seule étiquette par case. 
-                // Si la case est occupée, on renvoie l'étiquette existante dans la réserve.
                 const existingLabels = dropTarget.querySelectorAll('.etiquette');
                 if (existingLabels.length > 0) {
                     document.getElementById('reserve').appendChild(existingLabels[0]);
                 }
             }
 
-            // Ajouter l'élément glissé dans la zone de dépôt
             dropTarget.appendChild(draggedElement);
-            
-            // Retirer les classes d'erreur s'il y en avait
             dropTarget.classList.remove('shake', 'correct', 'incorrect');
             draggedElement.classList.remove('shake', 'correct');
         }
@@ -257,7 +265,14 @@
                     </p>
                 </div>
                 
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-8 w-full max-w-5xl">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 w-full max-w-6xl">
+                    <!-- Onglet Révision -->
+                    <button onclick="renderRevision()" class="bg-white hover:bg-yellow-50 group flex flex-col items-center p-8 rounded-3xl shadow-md border-b-8 border-yellow-300 hover:border-yellow-500 transition-all transform hover:-translate-y-2 text-left">
+                        <div class="w-20 h-20 bg-yellow-100 rounded-full flex items-center justify-center text-4xl mb-4 group-hover:scale-110 transition-transform">📺</div>
+                        <h3 class="text-2xl font-bold text-yellow-700 mb-3 w-full text-center school-font">Je révise</h3>
+                        <p class="text-slate-600 text-center font-bold">Regarde la vidéo et la leçon pour bien comprendre.</p>
+                    </button>
+
                     <!-- Jeu 1 -->
                     <button onclick="startGame(1)" class="bg-white hover:bg-blue-50 group flex flex-col items-center p-8 rounded-3xl shadow-md border-b-8 border-blue-300 hover:border-blue-500 transition-all transform hover:-translate-y-2 text-left">
                         <div class="w-20 h-20 bg-blue-100 rounded-full flex items-center justify-center text-4xl mb-4 group-hover:scale-110 transition-transform">🏷️</div>
@@ -282,11 +297,48 @@
             `;
         }
 
+        // --- ONGLET RÉVISION ---
+        function renderRevision() {
+            document.getElementById('btn-home').classList.remove('hidden');
+            document.getElementById('btn-home').onclick = renderHome;
+            const container = document.getElementById('app-container');
+            
+            container.innerHTML = `
+                <div class="w-full max-w-4xl space-y-12 mb-10">
+                    <!-- Vidéo -->
+                    <div class="bg-white p-6 rounded-3xl shadow-md border-2 border-yellow-100">
+                        <h2 class="text-3xl font-bold text-yellow-600 mb-6 school-font flex items-center gap-3">
+                            <span class="text-4xl">🎬</span> La vidéo de la leçon
+                        </h2>
+                        <div class="video-container shadow-lg border-4 border-yellow-200 rounded-2xl overflow-hidden">
+                            <iframe src="https://lesfondamentaux.reseau-canope.fr:/embed/video/les-termes-generiques" width="640" height="360" frameborder="0" allowfullscreen="true"></iframe>
+                        </div>
+                    </div>
+
+                    <!-- Leçon Image -->
+                    <div class="bg-white p-6 rounded-3xl shadow-md border-2 border-teal-100">
+                        <h2 class="text-3xl font-bold text-teal-600 mb-6 school-font flex items-center gap-3">
+                            <span class="text-4xl">📜</span> Ma fiche de leçon
+                        </h2>
+                        <div class="flex justify-center bg-slate-50 p-4 rounded-2xl border-2 border-dashed border-teal-200">
+                            <img src="lecon.png" alt="Ma leçon de vocabulaire" class="max-w-full h-auto rounded-lg shadow-sm" onerror="this.parentNode.innerHTML='<div class=\'py-10 text-slate-400 font-bold italic\'>[L\'image lecon.png n\'est pas encore chargée]</div>'">
+                        </div>
+                    </div>
+                    
+                    <div class="flex justify-center">
+                        <button onclick="renderHome()" class="bg-teal-500 hover:bg-teal-600 text-white font-bold py-4 px-8 rounded-2xl shadow-lg text-xl school-font transition-transform hover:scale-105 border-b-4 border-teal-700">
+                            C'est bon, je suis prêt à jouer !
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
         function startGame(gameId) {
             currentGameId = gameId;
             document.getElementById('btn-home').classList.remove('hidden');
             document.getElementById('btn-home').onclick = renderHome;
-            currentCategories = pickRandomCategories(3); // On choisit 3 familles au hasard
+            currentCategories = pickRandomCategories(3);
             
             if (gameId === 1) renderGame1();
             else if (gameId === 2) renderGame2();
@@ -296,8 +348,6 @@
         // --- JEU 1 : Placer le terme générique ---
         function renderGame1() {
             const container = document.getElementById('app-container');
-            
-            // Étiquettes génériques
             let labelsHtml = '';
             const shuffledCats = shuffle([...currentCategories]);
             shuffledCats.forEach(cat => {
@@ -305,10 +355,9 @@
                 labelsHtml += `<div id="${id}" class="etiquette bg-blue-500 text-white font-bold py-3 px-6 rounded-xl border-b-4 border-blue-700 text-2xl school-font shadow-md" draggable="true" ondragstart="dragStart(event)" ondragend="dragEnd(event)" data-value="${cat}">${cat}</div>`;
             });
 
-            // Colonnes des termes spécifiques
             let columnsHtml = '';
             currentCategories.forEach(cat => {
-                const words = shuffle([...database[cat].mots]).slice(0, 5); // 5 mots
+                const words = shuffle([...database[cat].mots]).slice(0, 5);
                 columnsHtml += `
                     <div class="bg-white p-5 rounded-3xl shadow-md border-2 border-slate-200 flex flex-col items-center">
                         <div class="dropzone w-full h-20 bg-slate-100 border-4 border-dashed border-slate-300 rounded-2xl mb-5 flex items-center justify-center" 
@@ -327,25 +376,15 @@
                 <div class="w-full max-w-5xl">
                     <div class="bg-blue-100 text-blue-900 p-5 rounded-2xl mb-8 text-center border-l-8 border-blue-500 shadow-sm">
                         <p class="text-3xl font-bold school-font mb-2">Jeu 1 : Trouve le terme générique !</p>
-                        <p class="text-lg font-bold">Fais glisser l'étiquette bleue (terme générique) au-dessus de la bonne liste de mots (termes spécifiques).</p>
+                        <p class="text-lg font-bold">Fais glisser l'étiquette bleue au-dessus de la bonne liste de mots.</p>
                     </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-                        ${columnsHtml}
-                    </div>
-
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">${columnsHtml}</div>
                     <div class="bg-white p-6 rounded-3xl shadow-md border-2 border-slate-200">
                         <p class="text-center text-slate-500 mb-4 font-bold uppercase tracking-wider text-sm">Réserve des termes génériques</p>
-                        <div id="reserve" class="dropzone flex flex-wrap justify-center gap-4 min-h-[80px]" 
-                             data-game1="true" ondragover="allowDrop(event)" ondragleave="dragLeave(event)" ondrop="drop(event)">
-                            ${labelsHtml}
-                        </div>
+                        <div id="reserve" class="dropzone flex flex-wrap justify-center gap-4 min-h-[80px]" data-game1="true" ondragover="allowDrop(event)" ondragleave="dragLeave(event)" ondrop="drop(event)">${labelsHtml}</div>
                     </div>
-
                     <div class="mt-10 flex justify-center">
-                        <button onclick="checkGame1()" class="bg-green-500 hover:bg-green-600 text-white font-bold py-4 px-10 rounded-2xl shadow-lg text-2xl school-font transition-transform hover:scale-105 border-b-4 border-green-700">
-                            Vérifier mes réponses
-                        </button>
+                        <button onclick="checkGame1()" class="bg-green-500 hover:bg-green-600 text-white font-bold py-4 px-10 rounded-2xl shadow-lg text-2xl school-font transition-transform hover:scale-105 border-b-4 border-green-700">Vérifier mes réponses</button>
                     </div>
                 </div>
             `;
@@ -354,59 +393,44 @@
         function checkGame1() {
             const dropzones = document.querySelectorAll('.dropzone[data-expected]');
             let allCorrect = true;
-
             dropzones.forEach(zone => {
                 const expected = zone.getAttribute('data-expected');
                 const labels = zone.querySelectorAll('.etiquette');
-                
                 if (labels.length === 1) { 
                     const label = labels[0];
                     if(label.getAttribute('data-value') === expected) {
-                        zone.classList.add('correct');
-                        zone.classList.remove('shake');
+                        zone.classList.add('correct'); zone.classList.remove('shake');
                     } else {
-                        zone.classList.add('shake');
-                        zone.classList.remove('correct');
-                        allCorrect = false;
+                        zone.classList.add('shake'); zone.classList.remove('correct'); allCorrect = false;
                     }
                 } else {
-                    zone.classList.add('shake');
-                    allCorrect = false;
+                    zone.classList.add('shake'); allCorrect = false;
                 }
             });
-
             if (allCorrect) showVictory();
         }
 
         // --- JEU 2 : Placer les termes spécifiques ---
         function renderGame2() {
             const container = document.getElementById('app-container');
-            
-            // Tous les mots spécifiques mélangés (4 par famille = 12 mots à trier)
             let allWords = [];
             currentCategories.forEach(cat => {
                 const words = shuffle([...database[cat].mots]).slice(0, 4);
                 words.forEach(w => allWords.push({ word: w, category: cat }));
             });
             allWords = shuffle(allWords);
-
             let wordsHtml = '';
             allWords.forEach(item => {
                 const id = generateUniqueId();
                 wordsHtml += `<div id="${id}" class="etiquette bg-orange-100 text-orange-900 font-bold py-2 px-5 rounded-xl border-b-4 border-orange-300 shadow-sm text-lg" draggable="true" ondragstart="dragStart(event)" ondragend="dragEnd(event)" data-category="${item.category}">${item.word}</div>`;
             });
-
-            // Colonnes des termes génériques
             let columnsHtml = '';
             currentCategories.forEach(cat => {
                 columnsHtml += `
                     <div class="bg-white p-5 rounded-3xl shadow-md border-2 border-slate-200 flex flex-col h-full">
                         <h3 class="text-center font-bold text-3xl text-white bg-orange-500 py-3 rounded-2xl mb-5 school-font shadow-sm border-b-4 border-orange-700">${cat}</h3>
                         <div class="dropzone flex-grow bg-slate-50 border-4 border-dashed border-slate-300 rounded-2xl p-4 flex flex-col gap-3 min-h-[250px] items-center" 
-                             data-expected="${cat}" data-game1="false"
-                             ondragover="allowDrop(event)" ondragleave="dragLeave(event)" ondrop="drop(event)">
-                            <!-- Mots déposés ici -->
-                        </div>
+                             data-expected="${cat}" data-game1="false" ondragover="allowDrop(event)" ondragleave="dragLeave(event)" ondrop="drop(event)"></div>
                     </div>
                 `;
             });
@@ -417,23 +441,13 @@
                         <p class="text-3xl font-bold school-font mb-2">Jeu 2 : Trie les termes spécifiques !</p>
                         <p class="text-lg font-bold">Fais glisser chaque petit mot dans la colonne de son terme générique.</p>
                     </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-                        ${columnsHtml}
-                    </div>
-
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">${columnsHtml}</div>
                     <div class="bg-white p-6 rounded-3xl shadow-md border-2 border-slate-200">
                         <p class="text-center text-slate-500 mb-4 font-bold uppercase tracking-wider text-sm">Mots à ranger</p>
-                        <div id="reserve" class="dropzone flex flex-wrap justify-center gap-3 min-h-[100px]" 
-                             data-game1="false" ondragover="allowDrop(event)" ondragleave="dragLeave(event)" ondrop="drop(event)">
-                            ${wordsHtml}
-                        </div>
+                        <div id="reserve" class="dropzone flex flex-wrap justify-center gap-3 min-h-[100px]" data-game1="false" ondragover="allowDrop(event)" ondragleave="dragLeave(event)" ondrop="drop(event)">${wordsHtml}</div>
                     </div>
-
                     <div class="mt-10 flex justify-center">
-                        <button onclick="checkGame2()" class="bg-green-500 hover:bg-green-600 text-white font-bold py-4 px-10 rounded-2xl shadow-lg text-2xl school-font transition-transform hover:scale-105 border-b-4 border-green-700">
-                            Vérifier mes réponses
-                        </button>
+                        <button onclick="checkGame2()" class="bg-green-500 hover:bg-green-600 text-white font-bold py-4 px-10 rounded-2xl shadow-lg text-2xl school-font transition-transform hover:scale-105 border-b-4 border-green-700">Vérifier mes réponses</button>
                     </div>
                 </div>
             `;
@@ -443,44 +457,27 @@
             const dropzones = document.querySelectorAll('.dropzone[data-expected]');
             let allCorrect = true;
             let totalPlaced = 0;
-
             dropzones.forEach(zone => {
                 const expected = zone.getAttribute('data-expected');
                 const labels = zone.querySelectorAll('.etiquette');
-
                 labels.forEach(label => {
                     totalPlaced++;
                     if (label.getAttribute('data-category') === expected) {
-                        label.classList.add('correct');
-                        label.classList.remove('shake');
+                        label.classList.add('correct'); label.classList.remove('shake');
                     } else {
-                        label.classList.add('shake');
-                        label.classList.remove('correct');
-                        allCorrect = false;
+                        label.classList.add('shake'); label.classList.remove('correct'); allCorrect = false;
                     }
                 });
             });
-
-            const reserve = document.getElementById('reserve');
-            const remainingLabels = reserve.querySelectorAll('.etiquette');
-            
-            if (remainingLabels.length > 0 || !allCorrect) {
-                if (remainingLabels.length > 0) {
-                    reserve.classList.add('shake');
-                    setTimeout(() => reserve.classList.remove('shake'), 500);
-                }
-            } else if (allCorrect && totalPlaced === 12) { // 3 catégories * 4 mots
-                showVictory();
-            }
+            if (allCorrect && totalPlaced === 12) showVictory();
         }
 
         // --- JEU 3 : Écrire le terme générique ---
         function renderGame3() {
             const container = document.getElementById('app-container');
-            
             let columnsHtml = '';
             currentCategories.forEach(cat => {
-                const words = shuffle([...database[cat].mots]).slice(0, 5); // 5 mots
+                const words = shuffle([...database[cat].mots]).slice(0, 5);
                 columnsHtml += `
                     <div class="bg-white p-6 rounded-3xl shadow-md border-2 border-purple-200 flex flex-col items-center">
                         <div class="w-full mb-5">
@@ -488,29 +485,20 @@
                             <input type="text" class="game3-input w-full border-4 border-purple-200 focus:border-purple-500 outline-none rounded-2xl px-5 py-4 text-center text-xl font-bold text-slate-700 transition-colors shadow-inner" data-category="${cat}" placeholder="Écris ici..." autocomplete="off" spellcheck="false">
                         </div>
                         <div class="bg-purple-50 w-full rounded-2xl p-5 border-2 border-purple-100">
-                            <ul class="text-center space-y-3">
-                                ${words.map(w => `<li class="font-bold text-slate-700 text-lg">${w}</li>`).join('')}
-                            </ul>
+                            <ul class="text-center space-y-3">${words.map(w => `<li class="font-bold text-slate-700 text-lg">${w}</li>`).join('')}</ul>
                         </div>
                     </div>
                 `;
             });
-
             container.innerHTML = `
                 <div class="w-full max-w-5xl">
                     <div class="bg-purple-100 text-purple-900 p-5 rounded-2xl mb-8 text-center border-l-8 border-purple-500 shadow-sm">
                         <p class="text-3xl font-bold school-font mb-2">Jeu 3 : Trouve le nom de la famille !</p>
-                        <p class="text-lg font-bold">Lis la liste de termes spécifiques, puis écris le TERME GÉNÉRIQUE dans la case.</p>
+                        <p class="text-lg font-bold">Lis la liste de termes spécifiques, puis écris le TERME GÉNÉRIQUE.</p>
                     </div>
-
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">
-                        ${columnsHtml}
-                    </div>
-
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-8">${columnsHtml}</div>
                     <div class="mt-10 flex justify-center">
-                        <button onclick="checkGame3()" class="bg-green-500 hover:bg-green-600 text-white font-bold py-4 px-10 rounded-2xl shadow-lg text-2xl school-font transition-transform hover:scale-105 border-b-4 border-green-700">
-                            Vérifier mes réponses
-                        </button>
+                        <button onclick="checkGame3()" class="bg-green-500 hover:bg-green-600 text-white font-bold py-4 px-10 rounded-2xl shadow-lg text-2xl school-font transition-transform hover:scale-105 border-b-4 border-green-700">Vérifier mes réponses</button>
                     </div>
                 </div>
             `;
@@ -519,52 +507,25 @@
         function checkGame3() {
             const inputs = document.querySelectorAll('.game3-input');
             let allCorrect = true;
-
             inputs.forEach(input => {
                 const cat = input.getAttribute('data-category');
                 const userText = normalizeText(input.value);
-                
                 const validAnswers = database[cat].reponsesAcceptees.map(ans => normalizeText(ans));
-
                 let cleanedUserText = userText;
                 const articles = ["les ", "des ", "un ", "une ", "le ", "la ", "l'"];
-                for (let a of articles) {
-                    if (cleanedUserText.startsWith(a)) {
-                        cleanedUserText = cleanedUserText.substring(a.length).trim();
-                        break;
-                    }
-                }
-
+                for (let a of articles) { if (cleanedUserText.startsWith(a)) { cleanedUserText = cleanedUserText.substring(a.length).trim(); break; } }
                 if (userText === "" || (!validAnswers.includes(userText) && !validAnswers.includes(cleanedUserText))) {
-                    input.classList.add('shake');
-                    input.classList.remove('border-green-500', 'bg-green-50');
-                    input.classList.add('border-red-500', 'bg-red-50');
-                    setTimeout(() => input.classList.remove('shake'), 500);
-                    allCorrect = false;
+                    input.classList.add('shake'); input.classList.add('border-red-500'); allCorrect = false;
                 } else {
-                    input.classList.remove('border-red-500', 'bg-red-50');
-                    input.classList.add('border-green-500', 'bg-green-50');
+                    input.classList.remove('border-red-500'); input.classList.add('border-green-500');
                 }
             });
-
             if (allCorrect) showVictory();
         }
 
-        // --- ANIMATION VICTOIRE ---
-        function showVictory() {
-            createConfetti();
-            document.getElementById('victory-modal').classList.remove('hidden');
-        }
-
-        function goHome() {
-            document.getElementById('victory-modal').classList.add('hidden');
-            renderHome();
-        }
-
-        function restartCurrentGame() {
-            document.getElementById('victory-modal').classList.add('hidden');
-            startGame(currentGameId);
-        }
+        function showVictory() { createConfetti(); document.getElementById('victory-modal').classList.remove('hidden'); }
+        function goHome() { document.getElementById('victory-modal').classList.add('hidden'); renderHome(); }
+        function restartCurrentGame() { document.getElementById('victory-modal').classList.add('hidden'); startGame(currentGameId); }
 
         function createConfetti() {
             const colors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
@@ -575,21 +536,9 @@
                 confetti.style.height = (Math.random() * 10 + 5) + 'px';
                 confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
                 confetti.style.left = Math.random() * 100 + 'vw';
-                confetti.style.top = '-20px';
-                confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
-                confetti.style.zIndex = '9999';
+                confetti.style.top = '-20px'; confetti.style.zIndex = '9999';
                 document.body.appendChild(confetti);
-
-                const duration = Math.random() * 2 + 1.5;
-                const endY = window.innerHeight + 20;
-
-                confetti.animate([
-                    { transform: `translateY(0) rotate(0deg)`, opacity: 1 },
-                    { transform: `translateY(${endY}px) rotate(${Math.random() * 720}deg)`, opacity: 0 }
-                ], {
-                    duration: duration * 1000,
-                    easing: 'cubic-bezier(.37,0,.63,1)'
-                }).onfinish = () => confetti.remove();
+                confetti.animate([{ transform: `translateY(0) rotate(0deg)`, opacity: 1 }, { transform: `translateY(${window.innerHeight + 20}px) rotate(${Math.random() * 720}deg)`, opacity: 0 }], { duration: (Math.random() * 2 + 1.5) * 1000 }).onfinish = () => confetti.remove();
             }
         }
 
